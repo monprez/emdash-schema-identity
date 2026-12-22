@@ -10,9 +10,9 @@ import type { PluginContext } from "emdash/plugin";
 
 import { todayIn } from "../credentials.js";
 import { mergedOwnerGroup, ownerForGroup, validatePerson, type PersonRecord } from "../model.js";
-import { credentialGroups, credentialsFor, getPerson, loadConfig, peopleGroups, savePerson } from "../store.js";
+import { credentialGroups, credentialsFor, deleteGroupData, getPerson, loadConfig, peopleGroups, savePerson } from "../store.js";
 import { credentialTable } from "./credentials.js";
-import { errorBanner, initial, listBylineGroups, listBylines, textField, toast } from "./ui.js";
+import { errorBanner, initial, listBylineGroups, listBylines, textField, toast, type BylineListing } from "./ui.js";
 
 /** Bylines and deleted-byline rows per page: the page stays well under EmDash's 2,000-node response limit. */
 const PAGE_SIZE = 100;
@@ -25,10 +25,13 @@ export function peopleOffset(value: unknown): number | null {
 	return Number(cursor);
 }
 
-/** `offset` pages the bylines, `orphanOffset` the data kept for deleted bylines. */
-export async function renderPeople(ctx: PluginContext, offset = 0, orphanOffset = 0): Promise<BlockResponse> {
+/**
+ * `offset` pages the bylines, `orphanOffset` the data kept for deleted
+ * bylines. `listing` saves reading the bylines again when the caller just did.
+ */
+export async function renderPeople(ctx: PluginContext, offset = 0, orphanOffset = 0, listing?: BylineListing): Promise<BlockResponse> {
 	const { identity } = await loadConfig(ctx);
-	const { groups: bylines, complete: allBylines } = await listBylines(ctx);
+	const { groups: bylines, complete: allBylines } = listing ?? (await listBylines(ctx));
 	const start = offset < bylines.length ? offset : 0;
 	const pageBylines = bylines.slice(start, start + PAGE_SIZE);
 	const creds = await credentialsFor(ctx, pageBylines.map((b) => ownerForGroup(b.group)));
@@ -138,6 +141,23 @@ export async function renderPeople(ctx: PluginContext, offset = 0, orphanOffset 
 	return { blocks };
 }
 
+/**
+ * "Delete data" for a deleted byline. The page it was pressed on may be old,
+ * and the byline restored since, so the byline is looked up again: nothing is
+ * deleted unless every byline was read and this one is not among them.
+ */
+export async function removeOrphan(ctx: PluginContext, group: string): Promise<BlockResponse> {
+	const listing = await listBylines(ctx);
+	const refusal = listing.groups.some((b) => b.group === group)
+		? "Not deleted: this byline exists again"
+		: !listing.complete
+			? "Not deleted: could not check every byline"
+			: null;
+	if (!refusal) await deleteGroupData(ctx, group);
+	const page = await renderPeople(ctx, 0, 0, listing);
+	return refusal ? toast(page, refusal, "error") : toast(page, "Deleted");
+}
+
 export async function renderPerson(
 	ctx: PluginContext,
 	group: string,
@@ -197,6 +217,9 @@ export function parsePersonBlock(blockId: string | undefined): string | null {
 export async function submitPerson(ctx: PluginContext, group: string, values: Record<string, unknown>): Promise<BlockResponse> {
 	const result = validatePerson(values);
 	if (!result.value) return toast(await renderPerson(ctx, group, { ...values, ...result.echo }, result.errors), "Not saved", "error");
-	await savePerson(ctx, { group, ...result.value });
+	// The form leaves the switch out when the site has no organization, so a
+	// missing value means "not asked", never "off".
+	const worksFor = typeof values.worksFor === "boolean" ? values.worksFor : (await getPerson(ctx, group)).worksFor;
+	await savePerson(ctx, { group, ...result.value, worksFor });
 	return toast(await renderPerson(ctx, group), "Saved");
 }

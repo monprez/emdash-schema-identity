@@ -8,7 +8,7 @@
 	"publisher": "did:plc:6tsd5s2x5lguc42vwtifgx4k",
 
 	"license": "MIT",
-	"author": { "name": "Monprez", "url": "https://monprez.se/en/home/" },
+	"author": { "name": "Monprez", "url": "https://monprez.se/en/" },
 	"security": { "email": "plugins@monprez.se" },
 	"repo": "https://github.com/monprez/emdash-schema-identity",
 

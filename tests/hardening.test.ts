@@ -714,6 +714,79 @@ describe("expiry widget with many unlisted credentials", () => {
 		expect(widget).not.toContain("Nothing expiring");
 		expect(widget).toContain("Not every credential was checked");
 	});
+
+	it("gives no all-clear when the byline listing was cut short", async () => {
+		const ctx = (rows: Array<{ id: string; data: Record<string, unknown> }>) =>
+			({ ...(ctxWith(rows) as object), bylines: { list: async () => ({ items: [], hasMore: true, cursor: "more" }) } }) as never;
+		const past = { id: "past", data: { owner: "group:past-the-bound", name: "Theirs", published: true, dateExpires: day(7), createdAt: "2021" } };
+		const empty = JSON.stringify(await renderWidget(ctx([past])));
+		expect(empty).not.toContain("Nothing expiring");
+		expect(empty).toContain("too many bylines");
+
+		const own = { id: "own", data: { owner: "site-person", name: "Renew next week", published: true, dateExpires: day(7), createdAt: "2021" } };
+		const listed = JSON.stringify(await renderWidget(ctx([past, own])));
+		expect(listed).toContain("Renew next week");
+		expect(listed).toContain("too many bylines");
+	});
+});
+
+describe("deleting data kept for a deleted byline", () => {
+	const kept = async (h: PluginRuntimeTestHost, group: string) => {
+		await h.fixtures.plugin.storage("people", group, { jobTitle: "Writer" });
+		await h.fixtures.plugin.storage("credentials", `c-${group}`, { name: "Diploma", owner: `group:${group}`, createdAt: "2026-01-01" });
+	};
+	type Response = { toast?: { type: string; message: string } };
+
+	it("deletes it when the byline is gone", async () => {
+		const h = await setup();
+		await kept(h, "gone");
+		expect(JSON.stringify(await h.admin.loadPage("/people"))).toContain("Data kept for 1 deleted byline");
+		const r = (await h.admin.act("/people", "delete_orphan", { value: "gone" })) as Response;
+		expect(r.toast).toMatchObject({ type: "success", message: "Deleted" });
+		expect(JSON.stringify(r)).not.toContain("Data kept for");
+	});
+
+	it("refuses from an old page when the byline exists again", async () => {
+		const h = await setup();
+		const { translationGroup: group } = await h.fixtures.byline({ slug: "pat", displayName: "Pat" });
+		await kept(h, group!);
+		const r = (await h.admin.act("/people", "delete_orphan", { value: group! })) as Response;
+		expect(r.toast).toMatchObject({ type: "error", message: "Not deleted: this byline exists again" });
+		expect(await h.transport.invokeRoute("people", { group })).toMatchObject({ jobTitle: "Writer", credentials: [{ name: "Diploma" }] });
+	});
+
+	it("refuses when the bylines could not all be read", async () => {
+		// Any delete would throw: this storage has none.
+		const empty = { query: async () => ({ items: [], hasMore: false }) };
+		const ctx = {
+			settings: { list: async () => [{ key: "identity", value: identity }] },
+			kv: { get: async () => 1, set: async () => {} },
+			bylines: { list: async () => ({ items: [], hasMore: true, cursor: "more" }) },
+			storage: { people: empty, credentials: empty },
+		} as never;
+		const r = (await handleAdmin({ type: "block_action", action_id: "delete_orphan", value: "someone" }, ctx)) as Response;
+		expect(r.toast).toMatchObject({ type: "error", message: "Not deleted: could not check every byline" });
+	});
+});
+
+describe("a person's employment link", () => {
+	it("survives a save while the form hides the switch, and can still be turned off", async () => {
+		const h = await setup();
+		const { group, entry } = await postBySam(h);
+		const save = (values: Record<string, unknown>) => h.admin.submit("/people", "save_person", values, { blockId: `person|${group}` });
+		const mode = (value: string) => h.fixtures.plugin.setting("identity", { ...identity, mode: value });
+		const sam = async () => (await graphFor(h, entry.id)).find((n) => n["@id"] === `${SITE}/#/schema/person/${group}`)!;
+
+		await mode("both");
+		await save({ jobTitle: "Writer", worksFor: true });
+		await mode("person");
+		await save({ jobTitle: "Reporter" });
+		await mode("both");
+		expect(await sam()).toMatchObject({ jobTitle: "Reporter", worksFor: { "@id": `${SITE}/#/schema/organization` } });
+
+		await save({ jobTitle: "Reporter", worksFor: false });
+		expect(await sam()).not.toHaveProperty("worksFor");
+	});
 });
 
 describe("finding data kept for deleted bylines", () => {

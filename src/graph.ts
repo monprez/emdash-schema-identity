@@ -138,6 +138,19 @@ function absoluteUrl(href: string, siteUrl: string): string | undefined {
 	}
 }
 
+/**
+ * The theme's trail, without entries that could not be a valid ListItem: one
+ * with no name, or one before the last with no usable link (only the last, the
+ * page itself, may go without). Fewer than two is not a trail, so it is empty.
+ */
+function breadcrumbTrail(crumbs: PageFacts["breadcrumbs"], siteUrl: string): { name: string; item?: string }[] {
+	const trail = (crumbs ?? [])
+		.map((b) => ({ name: clean(b.name), item: absoluteUrl(clean(b.url), siteUrl) }))
+		.filter((b) => b.name)
+		.filter((b, i, named) => b.item || i === named.length - 1);
+	return trail.length > 1 ? trail : [];
+}
+
 export function siteBase(siteUrl: string): string {
 	return siteUrl.replace(/\/+$/, "");
 }
@@ -264,7 +277,12 @@ export function buildGraph(input: GraphInput): Node {
 	// ── The page ───────────────────────────────────────────────────
 	const title = clean(page.title);
 	const image = clean(page.image);
-	const crumbs = (page.breadcrumbs ?? []).filter((b) => clean(b.name));
+	const crumbs = breadcrumbTrail(page.breadcrumbs, page.siteUrl);
+	const people = {
+		author: refs.author.length === 1 ? refs.author[0] : refs.author,
+		editor: refs.editor,
+		contributor: refs.contributor,
+	};
 
 	graph.push(
 		prune({
@@ -277,6 +295,8 @@ export function buildGraph(input: GraphInput): Node {
 			publisher,
 			primaryImageOfPage: image ? { "@id": id.primaryImage } : undefined,
 			breadcrumb: crumbs.length > 0 ? { "@id": id.breadcrumb } : undefined,
+			// Without an article to carry them, the page itself names its people.
+			...(page.isArticle ? {} : people),
 			// reviewedBy is defined on WebPage, not on the article.
 			reviewedBy: refs.reviewer.length > 0 ? refs.reviewer : undefined,
 		}),
@@ -290,32 +310,20 @@ export function buildGraph(input: GraphInput): Node {
 		graph.push({
 			"@type": "BreadcrumbList",
 			"@id": id.breadcrumb,
-			itemListElement: crumbs.map((b, i) =>
-				prune({
-					"@type": "ListItem",
-					position: i + 1,
-					name: clean(b.name),
-					item: absoluteUrl(clean(b.url), page.siteUrl),
-				}),
-			),
+			itemListElement: crumbs.map((b, i) => prune({ "@type": "ListItem", position: i + 1, ...b })),
 		});
 	}
 
 	if (page.isArticle) {
-		let author: Node | Node[] | undefined;
-		if (input.credits === undefined) {
-			// Bylines unavailable: name the theme's author inline, never with an
-			// @id or credentials, since nothing confirms who that is.
-			const name = clean(page.fallbackAuthor);
-			author = name ? { "@type": "Person", name } : undefined;
-		} else if (refs.author.length > 0) {
-			author = refs.author.length === 1 ? refs.author[0] : refs.author;
-		}
+		// Bylines unavailable: name the theme's author inline, never with an
+		// @id or credentials, since nothing confirms who that is.
+		const fallback = input.credits === undefined ? clean(page.fallbackAuthor) : "";
 
 		graph.push(
 			prune({
 				"@type": "BlogPosting",
 				"@id": id.article,
+				url: pageUrl,
 				headline: title,
 				description: clean(page.description),
 				image: image ? { "@id": id.primaryImage } : undefined,
@@ -323,9 +331,8 @@ export function buildGraph(input: GraphInput): Node {
 				dateModified: clean(page.dateModified) || clean(page.datePublished),
 				mainEntityOfPage: { "@id": id.webpage },
 				isPartOf: { "@id": id.website },
-				author,
-				editor: refs.editor.length > 0 ? refs.editor : undefined,
-				contributor: refs.contributor.length > 0 ? refs.contributor : undefined,
+				...people,
+				...(fallback ? { author: { "@type": "Person", name: fallback } } : {}),
 				publisher,
 			}),
 		);

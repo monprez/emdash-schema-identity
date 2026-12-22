@@ -169,6 +169,8 @@ for (const mode of ["person", "organization", "both"] as const) {
 		cases.push([`${mode}, ${label}`, { today, site: site(mode), credits: credits as Credit[] | undefined, page: page(true) }]);
 	}
 	cases.push([`${mode}, not an article`, { today, site: site(mode), credits: [], page: page(false) }]);
+	const all = [credit("g1", "author"), credit("g2", "editor"), credit("g3", "reviewer"), credit("g4", "contributor")];
+	cases.push([`${mode}, not an article, with credits`, { today, site: site(mode), credits: all, page: page(false) }]);
 }
 
 describe("every node fits the schema.org vocabulary", () => {

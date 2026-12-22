@@ -9,13 +9,13 @@ allowBuilds:
   esbuild: true
   workerd: true
 
-# Security overrides for transitive tooling and host dependencies (2026-10-14
-# audit: 19 advisories, none in the shipped plugin). Each lifts only the
-# vulnerable range to its patched release. Drop them once the packages that pull
-# these in (emdash, @emdash-cms/plugin-test, sandbox-workerd, vite) require
-# the patched versions themselves.
+# Security overrides for transitive tooling and host dependencies (none ship in
+# the plugin). Each lifts only the vulnerable range to its patched release. Drop
+# them once miniflare, which pulls these in, requires the patched versions itself.
+# Left alone (2026-12-22 audit), since the fix is a new major version under
+# someone else's package: parse5 7 (emdash's Gutenberg converter) and css-what 7
+# (Astro's svgo).
 overrides:
-  "undici@>=7.0.0 <7.29.1": "^7.29.1"
+  "undici@>=7.0.0 <7.30.1": "^7.30.1"
   "sharp@<0.35.5": "^0.35.5"
-  "http-cache-semantics@<4.3.0": "^4.3.0"
-  "source-map-js@>=1.0.0 <1.2.2": "^1.2.2"
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"

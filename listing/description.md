@@ -11,4 +11,4 @@ For example, one person writes a guide and another checks it. Map “Reviewed by
 
 The plugin reads bylines, makes no outbound requests and never edits content. No account or API key. A copyable Astro author box is available for themes. Installing the plugin alone adds structured data, with no change to the visible layout.
 
-Built by [Monprez](https://monprez.se/en/home/). There is also a [WordPress edition](https://wordpress.org/plugins/monprez-schema-identity/).
+Built by [Monprez](https://monprez.se/en/). There is also a [WordPress edition](https://wordpress.org/plugins/monprez-schema-identity/).

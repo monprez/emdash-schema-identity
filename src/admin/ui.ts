@@ -98,16 +98,23 @@ export interface BylineGroup {
 	slug: string;
 }
 
+export interface BylineListing {
+	groups: BylineGroup[];
+	/** False if bylines may exist that are not in `groups`. */
+	complete: boolean;
+}
+
 /** Every byline, one entry per translationGroup, by name (bounded). */
 export async function listBylineGroups(ctx: PluginContext): Promise<BylineGroup[]> {
 	return (await listBylines(ctx)).groups;
 }
 
 /** As listBylineGroups, saying whether the listing stopped at its bound (5,000 rows). */
-export async function listBylines(ctx: PluginContext): Promise<{ groups: BylineGroup[]; complete: boolean }> {
-	if (!ctx.bylines) return { groups: [], complete: true };
+export async function listBylines(ctx: PluginContext): Promise<BylineListing> {
+	if (!ctx.bylines) return { groups: [], complete: false };
 	const out = new Map<string, BylineGroup>();
 	let cursor: string | undefined;
+	let hasMore = false;
 	let pages = 0;
 	do {
 		const page = await ctx.bylines.list({ limit: 100, cursor });
@@ -116,8 +123,9 @@ export async function listBylines(ctx: PluginContext): Promise<{ groups: BylineG
 				out.set(b.translationGroup, { group: b.translationGroup, name: b.displayName, slug: b.slug });
 			}
 		}
-		cursor = page.hasMore ? page.cursor : undefined;
+		hasMore = page.hasMore;
+		cursor = hasMore ? page.cursor : undefined;
 		pages++;
 	} while (cursor && pages < 50);
-	return { groups: [...out.values()].sort((a, b) => a.name.localeCompare(b.name)), complete: !cursor };
+	return { groups: [...out.values()].sort((a, b) => a.name.localeCompare(b.name)), complete: !hasMore };
 }

@@ -145,4 +145,40 @@ describe("buildGraph", () => {
 		expect(list[0]).toEqual({ "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` });
 		expect(list[1]).not.toHaveProperty("item");
 	});
+
+	const trail = (breadcrumbs: { name: string; url: string }[]) => {
+		const g = buildGraph(input({ page: { ...input().page, breadcrumbs } }));
+		const list = byType(g, "BreadcrumbList")[0]?.itemListElement as Node[] | undefined;
+		return { items: list?.map((i) => [i.position, i.name]), ref: byType(g, "WebPage")[0]!.breadcrumb };
+	};
+
+	it("omits a trail with fewer than two usable entries, and the page's reference to it", () => {
+		const home = { name: "Home", url: "/" };
+		expect(trail([home])).toEqual({ items: undefined, ref: undefined });
+		expect(trail([home, { name: " ", url: "/a" }])).toEqual({ items: undefined, ref: undefined });
+		expect(trail([{ name: "Home", url: "http://[" }, { name: "A", url: "/a" }])).toEqual({ items: undefined, ref: undefined });
+	});
+
+	it("leaves out an unlinked entry before the last and numbers the rest in order", () => {
+		const { items, ref } = trail([{ name: "Home", url: "/" }, { name: "Section", url: "" }, { name: "Posts", url: "/posts" }, { name: "A", url: "" }]);
+		expect(items).toEqual([[1, "Home"], [2, "Posts"], [3, "A"]]);
+		expect(ref).toBeDefined();
+	});
+
+	it("gives the article its canonical url, as core does", () => {
+		const g = buildGraph(input({ page: { ...input().page, url: `${SITE}/posts/a?ref=x`, canonical: `${SITE}/posts/a` } }));
+		expect(article(g).url).toBe(`${SITE}/posts/a`);
+	});
+
+	it("links the people credited on a page that is not an article to the page", () => {
+		const credits = [credit({ group: "g1" }), credit({ group: "g2", role: "editor" }), credit({ group: "g3", role: "contributor" })];
+		const pageNode = (isArticle: boolean) => byType(buildGraph(input({ page: { ...input().page, isArticle }, credits })), "WebPage")[0]!;
+		expect(pageNode(false)).toMatchObject({
+			author: { "@id": `${SITE}/#/schema/person/g1` },
+			editor: [{ "@id": `${SITE}/#/schema/person/g2` }],
+			contributor: [{ "@id": `${SITE}/#/schema/person/g3` }],
+		});
+		// On an article they belong to the article only.
+		expect(pageNode(true)).not.toHaveProperty("author");
+	});
 });

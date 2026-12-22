@@ -8,8 +8,10 @@
  * and nothing for a byline that no longer exists: data kept for a deleted
  * byline stays private until it is restored or deleted.
  *
- *   GET /_emdash/api/plugins/schema-identity/people?group=<translationGroup>
- *   GET /_emdash/api/plugins/schema-identity/people?site=person
+ *   GET /_emdash/api/plugins/<plugin ID>/people?group=<translationGroup>
+ *   GET /_emdash/api/plugins/<plugin ID>/people?site=person
+ *
+ * The plugin ID is not the slug on a registry install: see the README.
  */
 
 import type { PluginContext } from "emdash/plugin";

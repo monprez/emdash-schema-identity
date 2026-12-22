@@ -9,7 +9,7 @@ import type { BlockResponse } from "@emdash-cms/blocks";
 import type { PluginContext } from "emdash/plugin";
 
 import { groupFromOwner } from "../model.js";
-import { deleteGroupData, ensureSchema } from "../store.js";
+import { ensureSchema } from "../store.js";
 import {
 	backFor,
 	credentialPage,
@@ -22,7 +22,7 @@ import {
 	type Back,
 } from "./credentials.js";
 import { renderIdentity, submitIdentity } from "./identity.js";
-import { parsePersonBlock, peopleOffset, renderPeople, renderPerson, submitPerson } from "./people.js";
+import { parsePersonBlock, peopleOffset, removeOrphan, renderPeople, renderPerson, submitPerson } from "./people.js";
 import { renderRoles, submitRoles } from "./roles.js";
 import { parseInteraction, toast } from "./ui.js";
 import { renderWidget } from "./widget.js";
@@ -109,9 +109,7 @@ export async function handleAdmin(input: unknown, ctx: PluginContext): Promise<B
 				return removeCredential(ctx, ref.owner, ref.id, (m) => renderBack(ctx, backFor(ref.owner), m));
 			}
 			case "delete_orphan":
-				if (!isGroup(value)) return EMPTY;
-				await deleteGroupData(ctx, value);
-				return toast(await renderPeople(ctx), "Deleted");
+				return isGroup(value) ? removeOrphan(ctx, value) : EMPTY;
 			case "back": {
 				const back = asBack(value);
 				return back ? renderBack(ctx, back) : EMPTY;

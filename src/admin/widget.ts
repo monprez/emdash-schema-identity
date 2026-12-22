@@ -12,7 +12,7 @@ import type { PluginContext } from "emdash/plugin";
 import { credentialStatus, todayIn } from "../credentials.js";
 import { OWNER_ORGANIZATION, OWNER_SITE_PERSON, groupFromOwner, mergedOwnerGroup, type CredentialRecord } from "../model.js";
 import { loadConfig, loadUnmappedLabels, scanByExpiry } from "../store.js";
-import { daysUntil, listBylineGroups } from "./ui.js";
+import { daysUntil, listBylines } from "./ui.js";
 
 const WINDOW_DAYS = 60;
 const MAX_ROWS = 20;
@@ -32,7 +32,8 @@ function addDays(ymd: string, days: number): string {
 export async function renderWidget(ctx: PluginContext): Promise<BlockResponse> {
 	const { identity } = await loadConfig(ctx);
 	const today = todayIn(identity.timeZone);
-	const names = new Map((await listBylineGroups(ctx)).map((b) => [b.group, b.name]));
+	const bylines = await listBylines(ctx);
+	const names = new Map(bylines.groups.map((b) => [b.group, b.name]));
 	const merged = mergedOwnerGroup(identity);
 	const ownerName = (owner: string): string | null => {
 		if (owner === OWNER_SITE_PERSON) {
@@ -55,7 +56,12 @@ export async function renderWidget(ctx: PluginContext): Promise<BlockResponse> {
 	const soon = await scanByExpiry(ctx, { gte: today, lte: addDays(today, WINDOW_DAYS) }, "asc", (c) => listable(c, false), MAX_ROWS, READ_BUDGET);
 	const past = await scanByExpiry(ctx, { gt: "", lt: today }, "desc", (c) => listable(c, true), MAX_ROWS - soon.rows.length, READ_BUDGET);
 	const more = soon.more || past.more;
-	const complete = soon.complete && past.complete;
+	// Why the check may have missed something. A credential of a byline past the
+	// listing's bound looks like a deleted byline's, so it is not listed.
+	const missed = [
+		...(soon.complete && past.complete ? [] : [`More than ${READ_BUDGET} hidden or unused credentials share these dates.`]),
+		...(bylines.complete ? [] : ["This site has too many bylines to check them all."]),
+	].join(" ");
 	const rows = [...soon.rows, ...past.rows].map((c) => {
 		const days = daysUntil(c.dateExpires!, today);
 		return {
@@ -88,9 +94,9 @@ export async function renderWidget(ctx: PluginContext): Promise<BlockResponse> {
 					],
 					rows,
 				}
-			: complete
+			: !missed
 				? { type: "empty", title: "Nothing expiring", description: `No credentials expire in the next ${WINDOW_DAYS} days.`, size: "sm" }
-				: { type: "empty", title: "Not every credential was checked", description: `More than ${READ_BUDGET} hidden or unused credentials share these dates. Check Credentials and People.`, size: "sm" },
+				: { type: "empty", title: "Not every credential was checked", description: `${missed} Check Credentials and People.`, size: "sm" },
 	);
 	if (more) {
 		blocks.push({
@@ -98,11 +104,8 @@ export async function renderWidget(ctx: PluginContext): Promise<BlockResponse> {
 			text: "More not shown. Expired ones are listed last; edit or delete them under Credentials and People.",
 		});
 	}
-	if (rows.length > 0 && !complete) {
-		blocks.push({
-			type: "context",
-			text: `Not every credential was checked: more than ${READ_BUDGET} hidden or unused credentials share these dates.`,
-		});
+	if (rows.length > 0 && missed) {
+		blocks.push({ type: "context", text: `Not every credential was checked. ${missed}` });
 	}
 	return { blocks };
 }
