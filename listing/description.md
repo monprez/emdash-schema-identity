@@ -1,12 +1,14 @@
-Schema Identity replaces EmDash's built-in JSON-LD with one connected schema.org graph on every page, with the most care spent on **who** is behind your content: the people and organisation, their credentials and expertise, and who wrote which article.
+**Who wrote the article, who reviewed it, and which qualifications are current?**
 
-**What it publishes**
+Schema Identity turns EmDash bylines into connected schema.org structured data. It suits specialist publications, clinics, professional firms and independent authors.
 
-- The site as a Person, an Organization or both, with job title, profiles elsewhere (`sameAs`) and areas of expertise (`knowsAbout`). `worksFor` and `founder` are separate claims, because an employee is not a founder.
-- Credentials (`hasCredential`) with issuing body, dates and a verification link, and organisation certifications (`hasCertification`). An expired credential drops out on its own the day after it expires (cached pages can take longer to catch up).
-- Every credited byline as its own Person node. Role labels such as "Reviewed by" are mapped explicitly, never guessed.
-- `WebSite`, `WebPage`, `BlogPosting`, the primary image, and breadcrumbs when your theme supplies them.
+For example, one person writes a guide and another checks it. Map “Reviewed by” once. The writer is the article’s author and the reviewer is linked to the page through `reviewedBy`. Two people can share a name and keep separate qualifications.
 
-**Rules it follows:** relationships only where something confirms them, no invented data, and impossible dates refused rather than repaired.
+- **Authors and reviewers.** Add job titles, expertise, profile links and credentials to each byline. Map labels to author, editor, contributor or reviewer. Unmapped labels stay out of the graph.
+- **Qualifications.** Add an issuer, dates and a link readers can check. The dashboard flags upcoming expiries within 60 days. Expired credentials disappear on the next fresh render after the expiry date.
+- **Organisation.** Publish certifications with certificate numbers and validity dates. Employment and founding are separate choices.
+- **Technical SEO.** One JSON-LD graph connects your site, pages, articles, publisher and people. It includes a primary image and breadcrumbs when supplied by the theme.
 
-Made by [Monprez](https://monprez.se/en/home/). Also available for WordPress as [Monprez Schema Identity](https://wordpress.org/plugins/monprez-schema-identity/).
+The plugin reads bylines, makes no outbound requests and never edits content. No account or API key. A copyable Astro author box is available for themes. Installing the plugin alone adds structured data, with no change to the visible layout.
+
+Built by [Monprez](https://monprez.se/en/home/). There is also a [WordPress edition](https://wordpress.org/plugins/monprez-schema-identity/).

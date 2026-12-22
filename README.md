@@ -80,22 +80,26 @@ publish credentials, show them on the page too. The plugin has a public,
 read-only route that returns, for a person, the job title, expertise and current
 credentials the markup uses, by the same rules. It answers for every existing
 byline, including people not yet credited on a published page, so only enter
-what you are happy to make public:
+what you are happy to make public.
+
+For **@monprez.se/schema-identity installed from the registry**, use its runtime ID.
 
 ```
-GET /_emdash/api/plugins/schema-identity/people?group=<byline translationGroup>
-GET /_emdash/api/plugins/schema-identity/people?site=person
+GET /_emdash/api/plugins/r_s4mi6hc4wmskx3gh/people?group=<byline translationGroup>
+GET /_emdash/api/plugins/r_s4mi6hc4wmskx3gh/people?site=person
 ```
 
-In an Astro theme, call it in-process through the EmDash runtime:
+You can confirm the ID in the address bar when you open Identity in the admin.
+A local descriptor in `astro.config.mjs` uses `schema-identity` instead.
+In an Astro theme, call the route in-process through the EmDash runtime.
 
 ```astro
 ---
+const pluginId = "r_s4mi6hc4wmskx3gh";
+const url = new URL(`/_emdash/api/plugins/${pluginId}/people`, Astro.url);
+url.searchParams.set("group", credit.byline.translationGroup);
 const res = await Astro.locals.emdash.handlePublicPluginApiRoute(
-	"schema-identity",
-	"GET",
-	"/people",
-	new Request(new URL(`/_emdash/api/plugins/schema-identity/people?group=${credit.byline.translationGroup}`, Astro.url)),
+	pluginId, "GET", "/people", new Request(url),
 );
 const person = res.success ? res.data : null; // { jobTitle?, knowsAbout[], credentials[] }
 ---
@@ -103,7 +107,8 @@ const person = res.success ? res.data : null; // { jobTitle?, knowsAbout[], cred
 
 A complete, copyable author box is in
 [`examples/AuthorCredentials.astro`](https://github.com/monprez/emdash-schema-identity/blob/main/examples/AuthorCredentials.astro).
-Use it as `<AuthorCredentials bylines={post.data.bylines ?? []} />`. It shows
+For a registry install, use `<AuthorCredentials bylines={post.data.bylines ?? []} />`.
+For a local descriptor, add the prop `pluginId="schema-identity"`. It shows
 each person under their credit, so a reviewer is labelled "Reviewed by", not
 as an author.
 

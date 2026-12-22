@@ -1,11 +1,9 @@
-1. Install the plugin and approve its one permission, reading bylines. It makes no network requests and never changes your content.
-2. **Identity**: choose a person, an organisation or both, fill in what is true, and link your own byline if you write on the site. Set the time zone that decides when a credential expires.
-3. **Credentials**: add the site person's credentials and the organisation's certifications.
-4. **People**: add job titles, expertise and credentials for each byline. Name, bio and website stay on the byline itself.
-5. **Byline roles**: map any role labels your bylines use, such as "Reviewed by".
+Requires EmDash 1.2.0 or later. Tested on 1.2.0 and 1.8.0. English admin, designed for single-language sites.
 
-Then paste a published article into Google's Rich Results Test; the Identity page links to it.
+1. In the EmDash registry, install **@monprez.se/schema-identity**. Review byline access and the public read-only people route. Use one primary schema provider.
+2. Open **Identity**. Enter the person or organisation behind the site and choose a time zone. If the owner writes on the site, link their byline.
+3. Pick one published article. Under **People**, add the author’s job title and one qualification you already show readers. For a linked owner or the organisation, use **Credentials**. Site-level credentials appear across the site.
+4. Under **Byline roles**, map labels such as “Reviewed by”. A credit without a label is an author.
+5. Check the article’s source for `application/ld+json`. Follow the article’s `author` to the right person. Check the whole graph in the [Schema.org validator](https://validator.schema.org/) and eligible features in [Google’s Rich Results Test](https://search.google.com/test/rich-results).
 
-Structured data should match what readers see. To show credentials on the page too, see [Show what you publish](https://github.com/monprez/emdash-schema-identity#show-what-you-publish) for the public route and a copyable author box.
-
-Use one schema plugin at a time: only one can own the page's JSON-LD. Needs EmDash 1.2.0 or later. English-only for now, built for single-language sites.
+**Showing credentials on a page** requires theme integration. Ask your theme developer to use the [Astro author box](https://github.com/monprez/emdash-schema-identity#show-what-you-publish). The theme must render `EmDashHead` with the entry’s collection and database ID for byline lookup. Compare the page readers see with the markup before adding more credentials.

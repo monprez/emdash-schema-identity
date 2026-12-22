@@ -3,8 +3,8 @@
 
 	"slug": "schema-identity",
 	"name": "Schema Identity",
-	"description": "Structured data for EmDash: a connected schema.org graph for your site, the people behind your content and their credentials. By Monprez.",
-	"keywords": ["schema", "structured data", "json-ld", "credentials", "authors"],
+	"description": "SEO schema for EmDash authors and reviewers. Connect bylines, credentials and organisation certifications in JSON-LD with automatic expiry.",
+	"keywords": ["seo", "schema", "structured data", "json-ld", "credentials"],
 	"publisher": "did:plc:6tsd5s2x5lguc42vwtifgx4k",
 
 	"license": "MIT",
@@ -17,6 +17,7 @@
 	"sections": {
 		"description": { "file": "listing/description.md" },
 		"installation": { "file": "listing/installation.md" },
+		"faq": { "file": "listing/faq.md" },
 		"changelog": { "file": "CHANGELOG.md" },
 		"security": { "file": "listing/security.md" }
 	},
