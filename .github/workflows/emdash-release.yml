@@ -57,7 +57,7 @@ jobs:
           EMDASH_RELEASE_SELECTOR: ${{ inputs.package || github.ref_name }}
         run: |
           set -euo pipefail
-          pnpm dlx @emdash-cms/plugin-cli@0.13.3 release prepare "${EMDASH_RELEASE_SELECTOR}" --dir . --out-dir .emdash-release
+          pnpm dlx @emdash-cms/plugin-cli@0.13.9 release prepare "${EMDASH_RELEASE_SELECTOR}" --dir . --out-dir .emdash-release
 
       - name: "Create build provenance"
         id: attest
@@ -71,4 +71,5 @@ jobs:
           service-url: https://releases.emdashcms.com
           publisher-did: ${{ steps.prepare.outputs.publisher-did }}
           bundle-file: ${{ steps.prepare.outputs.bundle-file }}
+          plugin-directory: ${{ steps.prepare.outputs.plugin-directory }}
           provenance-file: ${{ steps.attest.outputs.bundle-path }}
